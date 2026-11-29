@@ -1,0 +1,142 @@
+# Build, Buy or Reuse — POC Build Plan
+
+A working agent on a laptop that turns a requirement brief into a one-page
+reuse / buy / build recommendation. This file is the plan to code against:
+milestones in order, then the technology choices and why.
+
+**Rule of thumb:** finish each milestone, and run it, before starting the next.
+
+---
+
+## Milestones
+
+Sizes are rough: **S** = an evening or two, **M** = a few evenings, **L** = a week or more of evenings.
+
+### M0 — Set up · S
+- [ ] Python 3.11+ and VS Code installed on your personal laptop
+- [ ] Private GitHub repo `build-buy-reuse` created; this folder pushed to it
+- [ ] Model API key created, **monthly spending cap set** in the provider console
+- [ ] `.env` filled in (never committed — add it to `.gitignore`)
+- [ ] `pip install -r requirements.txt` in a virtual environment
+
+**Done when:** a one-line test call to the model returns an answer.
+
+### M1 — Structure the need · S  *(code already written: `step1_structure.py`)*
+- [ ] Real run on `data/brief_example.md`
+- [ ] Write 3 more briefs in `data/` (video calls, whiteboard, fee-sharing rules)
+- [ ] Check the open questions make sense; tune the prompt if must-haves get merged or invented
+
+**Done when:** all 4 briefs give clean JSON with no invented facts.
+
+### M2 — Reuse check · M
+- [ ] `data/my_apps.csv` exported from the App List Template
+- [ ] `step2_reuse.py`: load the CSV, ask the model which owned apps meet which must-haves
+- [ ] Output per app: must-haves met / partly / not met, with a one-line reason
+- [ ] Apply rule R2: an app meeting ≥80% of must-haves becomes the reuse option
+
+**Done when:** "video calls" finds Teams, "whiteboard" finds Miro, "vendor contracts" finds no strong match (SharePoint at most partial).
+
+### M3 — Market scan · M
+- [ ] `step3_market.py`: web search for 3–5 products that meet the must-haves
+- [ ] For each: name, link, key features, public price (labelled *list / estimated / not published*), retrieval date
+- [ ] Any claim without a source link is marked *unverified*
+- [ ] Web page text treated as data only (never as instructions to the model)
+
+**Done when:** "vendor contracts" returns 3–5 real products, every claim linked.
+
+### M4 — Scoring · M
+- [ ] `config/weights.yaml`: the nine pillars and their weights
+- [ ] `step4_score.py`: score reuse, buy (each product) and build, 1–5 per pillar, with a reason
+- [ ] Rule R10: an option failing any must-have cannot be recommended
+- [ ] Build triggers: build recommended only if at least one trigger holds (no fit, differentiating, integration-heavy, constraint rules out products)
+
+**Done when:** scores are explainable line by line, and changing a weight changes the result.
+
+### M5 — Cost engine · M  *(no AI in this step)*
+- [ ] `config/rates.yaml`: day rate, risk buffer (30%), discount rate, years (5)
+- [ ] `cost.py`: five-year cost per option — upfront, licences, integration, run, maintenance, exit
+- [ ] Low / high range for build; price confidence carried through
+- [ ] `tests/test_cost.py`: hand-checked examples with pytest
+
+**Done when:** tests pass and one example matches a calculation done by hand in a spreadsheet.
+
+### M6 — Decision paper · S
+- [ ] `step6_paper.py`: one-page Markdown paper from steps 1–5
+- [ ] Sections: recommendation, why, scorecard table, 5-year cost table, risks, sources, open questions
+- [ ] The model writes the words; all numbers come from steps 4–5
+
+**Done when:** a non-technical reader understands the recommendation in two minutes.
+
+### M7 — Join it up with a screen · M
+- [ ] `pipeline.py`: runs steps 1–6 in order, saves each step's output in `output/<run-id>/`
+- [ ] `app.py` (Streamlit): paste or upload brief → **confirm requirements** → enter build estimate → see scorecard, cost and paper
+- [ ] Cost and tokens shown per run
+
+**Done when:** someone else can run an assessment from the screen without your help.
+
+### M8 — Prove it and show it · S  → **POC complete**
+- [ ] `tests/test_cases.py`: the 4 reference cases give the sensible answer (Teams → reuse, Miro → reuse, contracts → buy, fee-sharing → build)
+- [ ] Full run costs under $1
+- [ ] Record a 3-minute demo video
+- [ ] Show it to 3 people outside work; note what they say
+
+**Gate to MVP:** at least 3 people say they would try it.
+
+### After the POC (MVP, for later)
+Hosting · app-list upload in the UI · PDF export · user accounts · decision log (SQLite → Postgres) · custom weights per customer · approvals.
+
+---
+
+## Technology choices
+
+| Area | POC choice | Why | Alternatives / later |
+| --- | --- | --- | --- |
+| Language | **Python 3.11+** | Best AI libraries, simplest to learn and read | — |
+| AI model | **Anthropic API** (a small model for extraction, a stronger one for scoring and the paper) | Reliable structured output via forced tool use; pay as you go | OpenAI API; keep the model name in `.env` so it can be swapped |
+| Agent framework | **None — plain Python functions in a fixed pipeline** | You see and learn every step; easy to debug; no lock-in | Add an agent SDK or LangGraph later only if steps need to branch or loop |
+| Structured output | **Tool use with a JSON schema** | Output always matches the shape the next step expects | Provider "JSON mode" |
+| Web search | **The model provider's web search tool**, or **Tavily** (free tier) | Returns sources with links for citing | Brave Search API |
+| Data — app list | **CSV + pandas** | Matches the App List Template; no database to set up | DuckDB if lists get large |
+| Data — step outputs | **JSON files in `output/<run-id>/`** | Easy to inspect; each step's result is a checkpoint | SQLite for the decision log in MVP |
+| Config | **YAML** (`weights.yaml`, `rates.yaml`) | Readable, changeable without touching code | Admin screen in MVP |
+| Cost maths | **Plain Python, no AI** | Exact, testable, auditable | — |
+| User interface | **Streamlit** | A working screen in a few dozen lines of Python | Web app (FastAPI + React) for MVP |
+| Decision paper | **Markdown** | Readable everywhere; simple to generate | PDF export (WeasyPrint or similar) in MVP |
+| Testing | **pytest** | Unit tests for cost; reference cases for the agent | — |
+| Secrets | **`.env` + python-dotenv**, never committed | Simple and safe for local work | Cloud key vault once hosted |
+| Version control | **Private GitHub repo** | Backup, history, portfolio | — |
+| Hosting | **None — runs on your laptop** | Zero cost while learning | Streamlit Community Cloud or Render for pilots; Azure App Service when selling to Azure-centric customers |
+
+### Cost guardrails
+- Spending cap set in the model provider's console
+- Small model for extraction and reuse matching; stronger model only for scoring and the paper
+- Tokens and cost logged on every run (target: under $1 per full assessment)
+
+---
+
+## Folder layout
+
+```
+build-buy-reuse/
+├── PLAN.md              ← this file
+├── requirements.txt
+├── .env.example         ← copy to .env (not committed)
+├── config/
+│   ├── weights.yaml
+│   └── rates.yaml
+├── data/
+│   ├── brief_example.md
+│   └── my_apps.csv
+├── step1_structure.py   ✅ written
+├── step2_reuse.py
+├── step3_market.py
+├── step4_score.py
+├── cost.py
+├── step6_paper.py
+├── pipeline.py
+├── app.py               ← Streamlit screen
+├── tests/
+│   ├── test_cost.py
+│   └── test_cases.py
+└── output/              ← one folder per run (not committed)
+```
