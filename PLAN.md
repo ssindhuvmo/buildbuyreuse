@@ -22,17 +22,18 @@ Sizes are rough: **S** = an evening or two, **M** = a few evenings, **L** = a we
 **Done when:** a one-line test call to the model returns an answer.
 
 ### M1 — Structure the need · S  *(code already written: `step1_structure.py`)*
-- [ ] Real run on `data/brief_example.md`
-- [ ] Write 3 more briefs in `data/` (video calls, whiteboard, fee-sharing rules)
+- [x] Real run on `data/brief_example.md`
+- [x] Write 3 more briefs in `data/` (video calls, whiteboard, fee-sharing rules)
 - [ ] Check the open questions make sense; tune the prompt if must-haves get merged or invented
+  - Schema updated: editors/viewers split, `current_state`, `change_frequency` scale + quote, must-have granularity rule, max 5 open questions
 
 **Done when:** all 4 briefs give clean JSON with no invented facts.
 
 ### M2 — Reuse check · M
-- [ ] `data/my_apps.csv` exported from the App List Template
-- [ ] `step2_reuse.py`: load the CSV, ask the model which owned apps meet which must-haves
-- [ ] Output per app: must-haves met / partly / not met, with a one-line reason
-- [ ] Apply rule R2: an app meeting ≥80% of must-haves becomes the reuse option
+- [x] `data/my_apps.csv`: sample list of 12 apps (replace with an export from the App List Template later)
+- [x] `step2_reuse.py`: load the CSV, ask the model which owned apps meet which must-haves
+- [x] Output per app: must-haves met / partly / not met, with a one-line reason
+- [x] Apply rule R2: an app meeting ≥80% of must-haves becomes the reuse option
 
 **Done when:** "video calls" finds Teams, "whiteboard" finds Miro, "vendor contracts" finds no strong match (SharePoint at most partial).
 
@@ -128,7 +129,7 @@ build-buy-reuse/
 │   ├── brief_example.md
 │   └── my_apps.csv
 ├── step1_structure.py   ✅ written
-├── step2_reuse.py
+├── step2_reuse.py     ✅ written
 ├── step3_market.py
 ├── step4_score.py
 ├── cost.py

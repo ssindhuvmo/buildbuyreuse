@@ -22,3 +22,16 @@ Run all briefs at once:
 
     python step1_structure.py data/*.md         # Mac / Linux
     python step1_structure.py data\brief_example.md data\brief_video_calls.md data\brief_whiteboard.md data\brief_fee_sharing.md   # Windows
+
+## Run step 2 (reuse check)
+
+Needs step 1's output and data/my_apps.csv.
+
+    python step2_reuse.py output\brief_example.requirements.json output\brief_video_calls.requirements.json output\brief_whiteboard.requirements.json output\brief_fee_sharing.requirements.json
+
+Writes output/<brief>.reuse.json and prints the reuse option (rule R2: at least 80% of must-haves met).
+Use another app list with --apps path\to\apps.csv.
+
+## Tests (offline, free)
+
+    pytest
