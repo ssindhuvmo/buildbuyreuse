@@ -44,7 +44,12 @@ WEB_TOOLS = [
 SYSTEM_PROMPT = f"""You research software products on the market for a build / buy / reuse decision.
 
 Task: use web search to find {MIN_PRODUCTS} to {MAX_PRODUCTS} real products that could meet the must-haves.
-Prefer vendors' own pages (product, features, pricing, trust/security pages).
+
+How to research:
+- Once you have candidates, check each must-have on the VENDOR'S OWN pages: features, docs or
+  help centre, pricing, and trust/security/compliance pages. Use web_fetch on those pages.
+- Answer "unknown" only after you have looked on the vendor's own pages and found nothing.
+- Use third-party pages (reviews, comparison sites) only when the vendor has no page on the point.
 
 For each product report:
 - its key features, and for EVERY must-have whether it is met, partly met, not met or unknown
@@ -213,9 +218,10 @@ def _user_message(requirements: dict, owned: list[str]) -> str:
     must = "\n".join(f"- {m['id']}: {m['text']}" for m in requirements["must_haves"])
     nice = "\n".join(f"- {m['id']}: {m['text']}" for m in requirements.get("nice_to_haves", []))
     users = requirements.get("users") or {}
+    count = requirements.get("total_users") or users.get("count") or "?"   # new schema, then old
     return (
         f"<need>\n{requirements.get('need_summary', '')}\n</need>\n\n"
-        f"<users>\n{users.get('description', '')} (about {users.get('count', '?')} people)\n</users>\n\n"
+        f"<users>\n{users.get('description', '')} (about {count} people)\n</users>\n\n"
         f"<must_haves>\n{must}\n</must_haves>\n\n"
         f"<nice_to_haves>\n{nice or 'none'}\n</nice_to_haves>\n\n"
         f"<constraints>\n{json.dumps(requirements.get('constraints', {}), ensure_ascii=False)}\n</constraints>\n\n"
