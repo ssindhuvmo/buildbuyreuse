@@ -43,6 +43,23 @@ Writes output/<brief>.market.json: 3-5 products, each claim with a source link. 
 was not among the pages the search returned are marked unverified, and a "list" price without a
 matching source is downgraded to "estimated".
 
+## Run step 4 (scoring)
+
+Needs step 1's output; uses step 2's reuse.json and step 3's market.json if they exist.
+Weights and pillars are in config/weights.yaml.
+
+    python step4_score.py output\brief_example.requirements.json
+
+Writes output/<brief>.score.json: every option (reuse, each product, build) scored 1-5 on the
+nine pillars, with a reason per score, the weighted total and the recommendation. Code scores
+requirements fit and applies the rules (R5 cap at 3 for unsourced vendor claims, R10 no
+recommendation if a must-have fails, build only if a build trigger holds). Total cost of
+ownership waits for the cost engine (M5).
+
+After changing a weight, re-apply it without a new model call:
+
+    python step4_score.py output\brief_example.requirements.json --rescore
+
 ## Tests (offline, free)
 
     pytest

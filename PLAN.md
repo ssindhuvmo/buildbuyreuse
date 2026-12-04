@@ -44,14 +44,19 @@ Sizes are rough: **S** = an evening or two, **M** = a few evenings, **L** = a we
 - [x] Web page text treated as data only (never as instructions to the model)
   - Runs on Haiku. Compared with Sonnet on the same brief: similar tokens (~75k in), ~1/16 the token cost (~$0.01 vs ~$0.19).
   - First run (vendor contracts): 4 products, ~74k input tokens. Must-have answers are cautious (many 'unknown'), and much of the evidence is third-party pages; tune before M4
+  - Tuned (2026-12-04): prompt now checks each must-have on the vendor's own pages (web_fetch) before 'unknown'. Vendor contracts: 'unknown' 9/20 → 1/12, vendor-domain sources 36/49 → 41/41. Trade-off: ~205k input tokens per brief (was ~74k) because fetched pages are long, and 3 products rather than 4–5. Run on all 4 briefs.
 
 **Done when:** "vendor contracts" returns 3–5 real products, every claim linked.
 
 ### M4 — Scoring · M
-- [ ] `config/weights.yaml`: the nine pillars and their weights
-- [ ] `step4_score.py`: score reuse, buy (each product) and build, 1–5 per pillar, with a reason
-- [ ] Rule R10: an option failing any must-have cannot be recommended
-- [ ] Build triggers: build recommended only if at least one trigger holds (no fit, differentiating, integration-heavy, constraint rules out products)
+- [x] `config/weights.yaml`: the nine pillars and their weights
+- [x] `step4_score.py`: score reuse, buy (each product) and build, 1–5 per pillar, with a reason
+- [x] Rule R10: an option failing any must-have cannot be recommended
+- [x] Build triggers: build recommended only if at least one trigger holds (no fit, differentiating, integration-heavy, constraint rules out products)
+  - Code scores requirements fit and applies R5 (unsourced vendor score capped at 3), R9, R10 and the triggers; Haiku scores the other 7 pillars (~5.5k in / 3k out tokens per brief)
+  - TCO left unscored until M5; its weight is shared over the other pillars. 'unknown' must-haves keep an option eligible but are listed as unconfirmed
+  - First run: contracts → ContractSafe (buy, close call with skybow), video calls → Teams (reuse), whiteboard → Miro (reuse), fee-sharing → build (no_fit, differentiating)
+  - `--rescore` re-applies weights without a model call; raising the fit weight 20 → 60 changed the contracts ranking
 
 **Done when:** scores are explainable line by line, and changing a weight changes the result.
 
@@ -133,7 +138,7 @@ build-buy-reuse/
 ├── step1_structure.py   ✅ written
 ├── step2_reuse.py     ✅ written
 ├── step3_market.py     ✅ written
-├── step4_score.py
+├── step4_score.py      ✅ written
 ├── cost.py
 ├── step6_paper.py
 ├── pipeline.py

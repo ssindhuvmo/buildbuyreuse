@@ -1,0 +1,94 @@
+# The nine pillars (Concept Paper) and their weights.
+# Weights are relative: code divides each by the total of the pillars that have a score,
+# so they need not add up to 100. Change a weight here and re-run step 4 with --rescore
+# to see the effect without a new model call.
+#
+# scored_by: code  -> worked out in step4_score.py from earlier steps (no AI)
+# scored_by: model -> the model gives 1-5 with a reason, using the "guide" below
+# 5 is always the best outcome for the organisation.
+
+pillars:
+  - key: differentiation
+    label: Strategic differentiation
+    question: Does this give us a competitive edge, or is it commodity?
+    weight: 10
+    scored_by: model
+    guide: >-
+      Use the brief's differentiation score. For a commodity need (1-2), a standard product or
+      owned app scores high and build scores low. For a differentiating need (4-5), build scores
+      high and a generic product that anyone can buy scores low.
+
+  - key: requirements_fit
+    label: Requirements fit
+    question: How many must-haves are met without customisation?
+    weight: 20
+    scored_by: code
+
+  - key: tco
+    label: Total cost of ownership
+    question: What is the five-year, risk-adjusted cost?
+    weight: 15
+    scored_by: code   # by the cost engine (M5); left out of the total until then
+
+  - key: time_to_value
+    label: Time to value
+    question: How soon is it usable, and what does delay cost?
+    weight: 10
+    scored_by: model
+    guide: >-
+      Compare with the deadline in the brief. An owned app already in use scores high; a product
+      that can be set up in weeks scores high; a build that needs months, or a team with no
+      capacity, scores low.
+
+  - key: integration
+    label: Integration and architecture
+    question: Does it fit our Azure stack, identity and data platforms?
+    weight: 10
+    scored_by: model
+    guide: >-
+      Check the integrations the brief lists (sign-in, platforms, data sources). Score high only
+      when the evidence shows the integration exists; unknown integrations score 2-3.
+
+  - key: risk_compliance
+    label: Risk, security and compliance
+    question: Can it meet our regulatory and security controls?
+    weight: 15
+    scored_by: model
+    guide: >-
+      Check the data and compliance constraints (data location, confidentiality, certifications).
+      Score high only with evidence; a constraint the option clearly cannot meet scores 1.
+
+  - key: internal_capability
+    label: Internal capability
+    question: Do we have the skills and capacity to build and run it?
+    weight: 10
+    scored_by: model
+    guide: >-
+      Use the brief's team capability. Options that need little in-house effort to run (owned
+      apps, SaaS) score high when the team is stretched; build scores low unless the team clearly
+      has the skills and capacity.
+
+  - key: vendor_lockin
+    label: Vendor viability and lock-in
+    question: Is the vendor stable, and how hard is it to exit?
+    weight: 5
+    scored_by: model
+    guide: >-
+      Large, established vendors with data export score high; small or unknown vendors, or
+      closed data formats, score lower. Build has no vendor risk but still has exit effort.
+
+  - key: flexibility
+    label: Flexibility and control
+    question: How fast must it change, and who controls that?
+    weight: 5
+    scored_by: model
+    guide: >-
+      Use the brief's change frequency. When needs change rarely, configurable products score
+      high. When they change often, options the organisation controls (build, highly
+      configurable platforms) score higher.
+
+# Two eligible options whose totals are within this share of the top total are a close call.
+close_margin: 0.05
+
+# Build trigger "differentiating" holds when the brief's differentiation score is at least this.
+differentiating_threshold: 4
