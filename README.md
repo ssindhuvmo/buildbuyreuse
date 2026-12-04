@@ -32,6 +32,17 @@ Needs step 1's output and data/my_apps.csv.
 Writes output/<brief>.reuse.json and prints the reuse option (rule R2: at least 80% of must-haves met).
 Use another app list with --apps path\to\apps.csv.
 
+## Run step 3 (market scan)
+
+Needs step 1's output. Uses MODEL_SMALL (Haiku) plus web search.
+If step 2's <brief>.reuse.json exists, apps you already own are left out.
+
+    python step3_market.py output\brief_example.requirements.json
+
+Writes output/<brief>.market.json: 3-5 products, each claim with a source link. Claims whose link
+was not among the pages the search returned are marked unverified, and a "list" price without a
+matching source is downgraded to "estimated".
+
 ## Tests (offline, free)
 
     pytest

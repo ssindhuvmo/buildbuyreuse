@@ -13,11 +13,11 @@ milestones in order, then the technology choices and why.
 Sizes are rough: **S** = an evening or two, **M** = a few evenings, **L** = a week or more of evenings.
 
 ### M0 — Set up · S
-- [ ] Python 3.11+ and VS Code installed on your personal laptop
-- [ ] Private GitHub repo `build-buy-reuse` created; this folder pushed to it
-- [ ] Model API key created, **monthly spending cap set** in the provider console
-- [ ] `.env` filled in (never committed — add it to `.gitignore`)
-- [ ] `pip install -r requirements.txt` in a virtual environment
+- [x] Python 3.11+ and VS Code installed on your personal laptop
+- [x] Private GitHub repo `build-buy-reuse` created; this folder pushed to it
+- [x] Model API key created, **monthly spending cap set** in the provider console
+- [x] `.env` filled in (never committed — add it to `.gitignore`)
+- [x] `pip install -r requirements.txt` in a virtual environment
 
 **Done when:** a one-line test call to the model returns an answer.
 
@@ -38,10 +38,12 @@ Sizes are rough: **S** = an evening or two, **M** = a few evenings, **L** = a we
 **Done when:** "video calls" finds Teams, "whiteboard" finds Miro, "vendor contracts" finds no strong match (SharePoint at most partial).
 
 ### M3 — Market scan · M
-- [ ] `step3_market.py`: web search for 3–5 products that meet the must-haves
-- [ ] For each: name, link, key features, public price (labelled *list / estimated / not published*), retrieval date
-- [ ] Any claim without a source link is marked *unverified*
-- [ ] Web page text treated as data only (never as instructions to the model)
+- [x] `step3_market.py`: web search for 3–5 products that meet the must-haves
+- [x] For each: name, link, key features, public price (labelled *list / estimated / not published*), retrieval date
+- [x] Any claim without a source link is marked *unverified*
+- [x] Web page text treated as data only (never as instructions to the model)
+  - Runs on Haiku. Compared with Sonnet on the same brief: similar tokens (~75k in), ~1/16 the token cost (~$0.01 vs ~$0.19).
+  - First run (vendor contracts): 4 products, ~74k input tokens. Must-have answers are cautious (many 'unknown'), and much of the evidence is third-party pages; tune before M4
 
 **Done when:** "vendor contracts" returns 3–5 real products, every claim linked.
 
@@ -93,7 +95,7 @@ Hosting · app-list upload in the UI · PDF export · user accounts · decision 
 | Area | POC choice | Why | Alternatives / later |
 | --- | --- | --- | --- |
 | Language | **Python 3.11+** | Best AI libraries, simplest to learn and read | — |
-| AI model | **Anthropic API** (a small model for extraction, a stronger one for scoring and the paper) | Reliable structured output via forced tool use; pay as you go | OpenAI API; keep the model name in `.env` so it can be swapped |
+| AI model | **Anthropic API** (Haiku, the small model, for every step, to keep spend low) | Reliable structured output via forced tool use; pay as you go | OpenAI API; keep the model name in `.env` so it can be swapped |
 | Agent framework | **None — plain Python functions in a fixed pipeline** | You see and learn every step; easy to debug; no lock-in | Add an agent SDK or LangGraph later only if steps need to branch or loop |
 | Structured output | **Tool use with a JSON schema** | Output always matches the shape the next step expects | Provider "JSON mode" |
 | Web search | **The model provider's web search tool**, or **Tavily** (free tier) | Returns sources with links for citing | Brave Search API |
@@ -110,7 +112,7 @@ Hosting · app-list upload in the UI · PDF export · user accounts · decision 
 
 ### Cost guardrails
 - Spending cap set in the model provider's console
-- Small model for extraction and reuse matching; stronger model only for scoring and the paper
+- Haiku (`MODEL_SMALL`) for every step, including scoring and the paper
 - Tokens and cost logged on every run (target: under $1 per full assessment)
 
 ---
@@ -130,7 +132,7 @@ build-buy-reuse/
 │   └── my_apps.csv
 ├── step1_structure.py   ✅ written
 ├── step2_reuse.py     ✅ written
-├── step3_market.py
+├── step3_market.py     ✅ written
 ├── step4_score.py
 ├── cost.py
 ├── step6_paper.py
