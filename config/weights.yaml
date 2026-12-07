@@ -28,7 +28,7 @@ pillars:
     label: Total cost of ownership
     question: What is the five-year, risk-adjusted cost?
     weight: 15
-    scored_by: code   # by the cost engine (M5); left out of the total until then
+    scored_by: code   # from cost.py's <brief>.cost.json; left out of the total if there is none
 
   - key: time_to_value
     label: Time to value
@@ -89,6 +89,18 @@ pillars:
 
 # Two eligible options whose totals are within this share of the top total are a close call.
 close_margin: 0.05
+
+# TCO score: an option's five-year cost (present value, midpoint of low-high) divided by the
+# cheapest eligible option's. The first band whose max_ratio is not exceeded gives the score;
+# above the last band scores 1.
+tco_bands:
+  - {max_ratio: 1.25, score: 5}
+  - {max_ratio: 1.75, score: 4}
+  - {max_ratio: 2.5,  score: 3}
+  - {max_ratio: 4.0,  score: 2}
+# Score for an option whose cost is unknown (no published price, no build estimate).
+# Unknown is not free: it scores below average.
+tco_unknown_score: 2
 
 # Build trigger "differentiating" holds when the brief's differentiation score is at least this.
 differentiating_threshold: 4

@@ -11,8 +11,9 @@ Rules applied in code:
     Build is eligible only if a build trigger holds (no fit, differentiating,
     integration-heavy, constraint rules out products).
 
-Total cost of ownership is left unscored until the cost engine (M5); its weight is
-shared out over the other pillars for now.
+Total cost of ownership is scored in code from cost.py's <brief>.cost.json: each option's
+five-year present value against the cheapest eligible option (bands in weights.yaml).
+Without a cost.json, TCO is left unscored and its weight is shared over the other pillars.
 
 Usage:
     python step4_score.py output/brief_example.requirements.json [more ...]
@@ -82,6 +83,9 @@ def load_config(path: Path = DEFAULT_CONFIG) -> dict:
             raise ValueError(f"{path}: pillar {p['key']} has a negative weight")
     config.setdefault("close_margin", 0.05)
     config.setdefault("differentiating_threshold", 4)
+    config.setdefault("tco_bands", [{"max_ratio": 1.25, "score": 5}, {"max_ratio": 1.75, "score": 4},
+                                    {"max_ratio": 2.5, "score": 3}, {"max_ratio": 4.0, "score": 2}])
+    config.setdefault("tco_unknown_score", 2)
     return config
 
 
@@ -134,24 +138,31 @@ def build_options(requirements: dict, reuse: dict | None, market: dict | None) -
 # ---------------------------------------------------------------------------
 
 def fit_score(option: dict) -> dict:
-    """Requirements fit: verified met = 1, unverified met or partly = 0.5, else 0; share -> 1-5."""
+    """Requirements fit: verified met = 1; unverified met, partly or unknown = 0.5; not met = 0.
+
+    Unknown means "confirm in a demo", not a fail: it gets the same half credit as an unverified claim.
+    The share of points becomes a 1-5 score.
+    """
     mh = option["must_haves"]
     points = 0.0
     for m in mh:
         if m["status"] == "met":
             points += 1.0 if m["verified"] else 0.5
-        elif m["status"] == "partly":
+        elif m["status"] in ("partly", "unknown"):
             points += 0.5
     share = points / len(mh) if mh else 0.0
     score = math.floor(1 + 4 * share + 0.5)
     met = sum(m["status"] == "met" and m["verified"] for m in mh)
     unverified = sum(m["status"] == "met" and not m["verified"] for m in mh)
     partly = sum(m["status"] == "partly" for m in mh)
+    unknown = sum(m["status"] == "unknown" for m in mh)
     parts = [f"{met} of {len(mh)} must-haves met"]
     if unverified:
         parts.append(f"{unverified} met but unverified")
     if partly:
         parts.append(f"{partly} partly")
+    if unknown:
+        parts.append(f"{unknown} to confirm in a demo")
     return {"score": score, "reason": ", ".join(parts) + ".", "source_url": None}
 
 
@@ -203,8 +214,55 @@ def build_triggers(requirements: dict, options: list[dict], raw: dict, config: d
     return triggers
 
 
+def cost_midpoint(cost_option: dict | None) -> float | None:
+    """Five-year present value, midpoint of low and high. None if unknown."""
+    if not cost_option or cost_option["total_pv"]["low"] is None:
+        return None
+    pv = cost_option["total_pv"]
+    return (pv["low"] + pv["high"]) / 2
+
+
+def tco_score(cost_option: dict | None, cheapest: float | None, config: dict,
+              currency: str = "USD") -> dict:
+    """1-5 by how many times the cheapest eligible option's cost this option costs."""
+    mid = cost_midpoint(cost_option)
+    if mid is None:
+        what = "; ".join(cost_option["missing"]) if cost_option else "not costed"
+        return {"score": int(config["tco_unknown_score"]), "reason": f"Five-year cost unknown ({what}).",
+                "source_url": None}
+    ratio = mid / cheapest if cheapest else 1.0
+    score = next((int(b["score"]) for b in config["tco_bands"] if ratio <= b["max_ratio"]), 1)
+    pv = cost_option["total_pv"]
+    amount = f"{pv['low']:,.0f}" if pv["low"] == pv["high"] else f"{pv['low']:,.0f}-{pv['high']:,.0f}"
+    return {"score": score, "source_url": None,
+            "reason": f"Five-year cost {currency} {amount} (present value), {ratio:.1f}x the cheapest eligible option."}
+
+
+def _apply_tco(options: list[dict], cost: dict, config: dict) -> None:
+    """Fill each option's TCO line, once eligibility is final."""
+    by_id = {c["id"]: c for c in cost.get("options", [])}
+    mids = [m for o in options if o["eligible"] and (m := cost_midpoint(by_id.get(o["id"]))) is not None]
+    cheapest = min(mids) if mids else None
+    for o in options:
+        line = next(l for l in o["scorecard"] if l["pillar"] == "tco")
+        line.update(tco_score(by_id.get(o["id"]), cheapest, config, cost.get("currency", "USD")))
+
+
+def _apply_weights(option: dict) -> None:
+    """R9: weights shared out over the pillars that have a score."""
+    lines = option["scorecard"]
+    scored_weight = sum(l["weight"] for l in lines if l["score"] is not None)
+    for l in lines:
+        if l["score"] is None or not scored_weight:
+            l["weight_share"], l["contribution"] = None, None
+        else:
+            l["weight_share"] = round(l["weight"] / scored_weight, 4)
+            l["contribution"] = round(l["score"] * l["weight"] / scored_weight, 4)
+    option["total"] = round(sum(l["contribution"] or 0 for l in lines), 2)
+
+
 def evaluate(requirements: dict, reuse: dict | None, market: dict | None,
-             config: dict, raw: dict) -> dict:
+             config: dict, raw: dict, cost: dict | None = None) -> dict:
     """Turn the model's raw scores into the scorecard: rules, weights, totals, recommendation."""
     options = build_options(requirements, reuse, market)
     known = {normalise_url(s["url"]) for s in (market or {}).get("sources", [])}
@@ -220,7 +278,8 @@ def evaluate(requirements: dict, reuse: dict | None, market: dict | None,
             if p["key"] == "requirements_fit":
                 line.update(fit_score(o))
             elif p["key"] == "tco":
-                line.update({"score": None, "reason": "Pending cost engine (M5).", "source_url": None})
+                line.update({"score": None, "source_url": None,
+                             "reason": "No cost worked out (run cost.py); weight shared over the other pillars."})
             elif p["scored_by"] == "code":
                 line.update({"score": None, "reason": "No code scorer for this pillar yet.", "source_url": None})
             else:
@@ -235,17 +294,7 @@ def evaluate(requirements: dict, reuse: dict | None, market: dict | None,
                         line["capped"] = f"R5: no matching source; {line['score']} capped at {R5_CAP}"
                         line["score"] = R5_CAP
             lines.append(line)
-
-        # R9: weights shared out over the pillars that have a score.
-        scored_weight = sum(l["weight"] for l in lines if l["score"] is not None)
-        for l in lines:
-            if l["score"] is None or not scored_weight:
-                l["weight_share"], l["contribution"] = None, None
-            else:
-                l["weight_share"] = round(l["weight"] / scored_weight, 4)
-                l["contribution"] = round(l["score"] * l["weight"] / scored_weight, 4)
         o["scorecard"] = lines
-        o["total"] = round(sum(l["contribution"] or 0 for l in lines), 2)
 
     triggers = build_triggers(requirements, options, raw, config)
     build = next(o for o in options if o["kind"] == "build")
@@ -253,6 +302,11 @@ def evaluate(requirements: dict, reuse: dict | None, market: dict | None,
     if not held:
         build["eligible"] = False
         build["ineligible_reason"] = "No build trigger holds."
+
+    if cost:
+        _apply_tco(options, cost, config)        # needs final eligibility: compared with the cheapest eligible
+    for o in options:
+        _apply_weights(o)
 
     order = {o["id"]: i for i, o in enumerate(options)}       # ties: reuse, then buy, then build
     ranked = sorted((o for o in options if o["eligible"]), key=lambda o: (-o["total"], order[o["id"]]))
@@ -277,7 +331,8 @@ def evaluate(requirements: dict, reuse: dict | None, market: dict | None,
                   "R9: total = sum of score x weight share; highest eligible total recommended",
                   "R10: an option failing any must-have cannot be recommended",
                   "Build eligible only if a build trigger holds",
-                  "TCO pending cost engine (M5); its weight is shared over the other pillars"],
+                  "TCO: five-year present value against the cheapest eligible option" if cost else
+                  "TCO not scored (no cost.json); its weight is shared over the other pillars"],
         "recommendation": recommendation,
         "no_recommendation_reason": None if recommendation else "No option is eligible.",
         "build_triggers": triggers,
@@ -354,7 +409,8 @@ def _user_message(requirements: dict, options: list[dict], reuse: dict | None,
 
 
 def score_options(requirements: dict, reuse: dict | None, market: dict | None,
-                  config: dict, client: Anthropic | None = None) -> tuple[dict, dict]:
+                  config: dict, client: Anthropic | None = None,
+                  cost: dict | None = None) -> tuple[dict, dict]:
     """Return (result, usage) for one set of requirements."""
     if not requirements.get("must_haves"):
         raise ValueError("Requirements have no must-haves; run step 1 first.")
@@ -382,7 +438,7 @@ def score_options(requirements: dict, reuse: dict | None, market: dict | None,
     usage = {"model": MODEL, "input_tokens": response.usage.input_tokens,
              "output_tokens": response.usage.output_tokens, "stop_reason": response.stop_reason}
     usage["cost_usd"] = _cost_usd(usage["input_tokens"], usage["output_tokens"], 0)
-    return evaluate(requirements, reuse, market, config, dict(tool_use.input)), usage
+    return evaluate(requirements, reuse, market, config, dict(tool_use.input), cost), usage
 
 
 # ---------------------------------------------------------------------------
@@ -434,6 +490,7 @@ def main(argv: list[str] | None = None) -> int:
         requirements = json.loads(req_path.read_text(encoding="utf-8"))
         reuse = _load_optional(_sibling(req_path, "reuse"))
         market = _load_optional(_sibling(req_path, "market"))
+        cost = _load_optional(_sibling(req_path, "cost"))
         out_path = _sibling(req_path, "score")
 
         if args.rescore:
@@ -441,10 +498,10 @@ def main(argv: list[str] | None = None) -> int:
             if saved is None:
                 print(f"Skipping {req_path.name}: no {out_path.name} to rescore")
                 continue
-            result = evaluate(requirements, reuse, market, config, saved["model_output"])
+            result = evaluate(requirements, reuse, market, config, saved["model_output"], cost)
             print(f"{req_path.name}: rescored -> {out_path.name} (no model call)")
         else:
-            result, usage = score_options(requirements, reuse, market, config, client)
+            result, usage = score_options(requirements, reuse, market, config, client, cost)
             cost = f"${usage['cost_usd']:.4f}" if usage["cost_usd"] is not None else "cost n/a"
             print(f"{req_path.name}: {len(result['options'])} options -> {out_path.name} "
                   f"({usage['input_tokens']} in / {usage['output_tokens']} out tokens, {cost})")

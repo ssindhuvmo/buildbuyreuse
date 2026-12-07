@@ -212,3 +212,13 @@ def test_rescore_uses_saved_model_output_without_a_client(tmp_path, monkeypatch)
     assert step4.main([str(req), "--rescore"]) == 0
     again = json.loads((tmp_path / "b.score.json").read_text(encoding="utf-8"))
     assert again["recommendation"] == saved["recommendation"]
+
+
+def test_unknown_counts_half_in_fit_and_is_not_a_fail():
+    # met (1) + unknown (0.5) = 1.5 of 2 points -> 1 + 4 x 0.75 = 4.
+    market = market_file(product("Maybe", statuses=("met", "unknown")))
+    result = step4.evaluate(REQS, None, market, CONFIG, raw_scores({"buy_1": 3, "build": 1}))
+    maybe = option(result, "buy_1")
+    fit = line(maybe, "requirements_fit")
+    assert fit["score"] == 4 and "1 to confirm in a demo" in fit["reason"]
+    assert maybe["eligible"] and maybe["failed_must_haves"] == []

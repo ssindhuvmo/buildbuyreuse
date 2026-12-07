@@ -1,0 +1,32 @@
+# Estimates for the cost engine (cost.py), for data/brief_example.md.
+# Everything here is optional. Anything left out uses config/rates.yaml, and a cost with no
+# figure stays "unknown" rather than being guessed.
+
+# Your build estimate in person-days, excluding integration (counted separately per system).
+# build:
+#   days_low: 60
+#   days_high: 100
+
+# Licensed seats, if the brief does not give them (the brief says 8 editors, 40 viewers).
+# editors: 8
+# viewers: 40
+
+# Per-option figures, by product name (or option id such as buy_1).
+# Allowed: licence_per_year (with licence_currency, default the reporting currency in rates.yaml;
+# other currencies are converted with exchange_rates), viewer_price_share, setup_days,
+# integration_days, admin_days_per_year, exit_days, hosting_per_year (build only).
+# Example of an INR price:
+#   SomeProduct:
+#     licence_per_year: 250000
+#     licence_currency: INR
+options:
+  ContractSafe:
+    # Flat price, unlimited users: "$450 per month billed annually" (step 3, vendor page
+    # https://www.contractsafe.com/contract-lifecycle-management-software).
+    licence_per_year: 5400
+    licence_currency: USD
+  Contract Manager (skybow):
+    # Package price, not per seat: "Standard package 1,800 USD per year (50 users included)"
+    # (step 3, vendor page https://www.skybow.com/solution/contract-management). 28 seats fit.
+    licence_per_year: 1800
+    licence_currency: USD

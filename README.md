@@ -43,9 +43,24 @@ Writes output/<brief>.market.json: 3-5 products, each claim with a source link. 
 was not among the pages the search returned are marked unverified, and a "list" price without a
 matching source is downgraded to "estimated".
 
-## Run step 4 (scoring)
+## Run the cost engine (step 5, no AI)
 
 Needs step 1's output; uses step 2's reuse.json and step 3's market.json if they exist.
+Rates and assumptions are in config/rates.yaml. Your own figures (build estimate in days,
+number of users, a price you know) go in data/<brief>.estimates.yaml; see
+data/brief_example.estimates.yaml.
+
+    python cost.py outputrief_example.requirements.json
+
+Writes output/<brief>.cost.json: the five-year cost of each option, line by line (upfront,
+integration, licences, run, maintenance, exit), low and high, nominal and present value. A
+cost with no figure (unpublished price, no build estimate) stays unknown and is listed as missing.
+Run it before step 4, or re-run step 4 with --rescore afterwards.
+
+## Run step 4 (scoring)
+
+Needs step 1's output; uses step 2's reuse.json, step 3's market.json and the cost engine's
+cost.json if they exist.
 Weights and pillars are in config/weights.yaml.
 
     python step4_score.py output\brief_example.requirements.json
@@ -54,7 +69,8 @@ Writes output/<brief>.score.json: every option (reuse, each product, build) scor
 nine pillars, with a reason per score, the weighted total and the recommendation. Code scores
 requirements fit and applies the rules (R5 cap at 3 for unsourced vendor claims, R10 no
 recommendation if a must-have fails, build only if a build trigger holds). Total cost of
-ownership waits for the cost engine (M5).
+ownership is scored from cost.json against the cheapest eligible option (bands in
+config/weights.yaml); without cost.json its weight is shared over the other pillars.
 
 After changing a weight, re-apply it without a new model call:
 

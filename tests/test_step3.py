@@ -33,7 +33,7 @@ def product(name, url="https://acme.com/pricing", price_label="list", mh_url="ht
                          {"text": "made up", "source_url": None}],
         "must_haves": [{"must_have_id": "M1", "status": "met", "reason": "r", "source_url": mh_url},
                        {"must_have_id": "M2", "status": "met", "reason": "r", "source_url": "https://nowhere.example/x"}],
-        "price": {"text": "$10 per user/month", "label": price_label, "per_user_per_month_usd": 10,
+        "price": {"text": "$10 per user/month", "label": price_label, "currency": "USD", "per_user_per_month": 10,
                   "source_url": url},
         "constraint_notes": [],
     }

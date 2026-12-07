@@ -97,8 +97,12 @@ def build_schema(must_have_ids: list[str]) -> dict:
         "price": _obj({
             "text": {"type": "string", "description": "As published, e.g. '$15 per user/month, billed annually'."},
             "label": {"type": "string", "enum": PRICE_LABELS},
-            "per_user_per_month_usd": {"type": ["number", "null"],
-                                       "description": "Cheapest plan that meets the must-haves, if a number is known."},
+            "currency": {"type": "string",
+                         "description": "ISO code of the currency the price is published in, e.g. USD, INR, EUR. "
+                                        "Do not convert; code converts with the rates file."},
+            "per_user_per_month": {"type": ["number", "null"],
+                                   "description": "Cheapest plan that meets the must-haves, per user per month, in "
+                                                  "the currency above, if a number is known. Do not convert."},
             "source_url": {"type": ["string", "null"]},
         }),
         "constraint_notes": {"type": "array", "items": _claim()},

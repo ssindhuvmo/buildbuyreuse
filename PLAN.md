@@ -63,10 +63,19 @@ Sizes are rough: **S** = an evening or two, **M** = a few evenings, **L** = a we
 **Done when:** scores are explainable line by line, and changing a weight changes the result.
 
 ### M5 — Cost engine · M  *(no AI in this step)*
-- [ ] `config/rates.yaml`: day rate, risk buffer (30%), discount rate, years (5)
-- [ ] `cost.py`: five-year cost per option — upfront, licences, integration, run, maintenance, exit
-- [ ] Low / high range for build; price confidence carried through
-- [ ] `tests/test_cost.py`: hand-checked examples with pytest
+- [x] `config/rates.yaml`: day rate, risk buffer (30%), discount rate, years (5)
+- [x] `cost.py`: five-year cost per option — upfront, licences, integration, run, maintenance, exit
+- [x] Low / high range for build; price confidence carried through
+- [x] `tests/test_cost.py`: hand-checked examples with pytest
+- [ ] Check one example by hand in a spreadsheet (e.g. the buy example in `tests/test_cost.py`: 8,900 nominal, 8,185.12 present value)
+  - Rates set (2026-12-07): reporting in USD, day rate 250, discount 10%, build hosting 3,000/yr; `exchange_rates: {INR: 0.010753}` (1 USD = 93 INR) converts any non-USD price. Step 3 schema now records the price `currency` (code converts, the model never does)
+  - Seats: editors and viewers priced separately; viewer seat = `viewer_price_share` (0.5) of an editor seat, overridable per product; external participants not licensed
+  - Step 4: 'unknown' must-have = "confirm in a demo": half credit in requirements fit (like unverified/partly); R10 already treated it as not a fail
+- [ ] Review the effort days in `rates.yaml` (still placeholders) and give build estimates in `data/<brief>.estimates.yaml`
+  - Effort = days × day rate × 1.3 risk buffer. Licences = per-user price × users × 12, +5%/year; range from the price label (list 1.0, estimated 0.8–1.3). No figure → 'unknown', never guessed
+  - Optional `data/<brief>.estimates.yaml`: build days low/high, users, per-option overrides (e.g. a flat licence price) by product name
+  - TCO pillar now scored in step 4 from `<brief>.cost.json`: present value midpoint vs the cheapest eligible option (bands and an 'unknown' score of 2 in `weights.yaml`)
+  - First run (2026-12-07): contracts flips to skybow (3.60, close call with ContractSafe 3.50; licence ~1.7k vs 5.4k a year); Teams 11k vs ~50k for buys; whiteboard and fee-sharing mostly 'unknown' until users and build estimates are given
 
 **Done when:** tests pass and one example matches a calculation done by hand in a spreadsheet.
 
@@ -133,7 +142,7 @@ build-buy-reuse/
 ├── .env.example         ← copy to .env (not committed)
 ├── config/
 │   ├── weights.yaml
-│   └── rates.yaml
+│   └── rates.yaml       ✅ written
 ├── data/
 │   ├── brief_example.md
 │   └── my_apps.csv
@@ -141,7 +150,7 @@ build-buy-reuse/
 ├── step2_reuse.py     ✅ written
 ├── step3_market.py     ✅ written
 ├── step4_score.py      ✅ written
-├── cost.py
+├── cost.py            ✅ written
 ├── step6_paper.py
 ├── pipeline.py
 ├── app.py               ← Streamlit screen

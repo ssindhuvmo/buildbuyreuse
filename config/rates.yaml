@@ -1,0 +1,47 @@
+# Rates and assumptions for the cost engine (cost.py). No AI uses this file.
+# Every figure here is an assumption: change it to match your organisation.
+# All money is reported in the currency below. A price in any other currency (from step 3 or
+# an estimates file) is converted with exchange_rates: 1 unit of that currency = this many USD.
+
+currency: USD
+exchange_rates:
+  INR: 0.010753              # 1 INR = 0.010753 USD, i.e. 1 USD = 93 INR (mid-market, early Dec 2026)
+
+years: 5                     # length of the cost horizon (licences, run, maintenance)
+day_rate: 250                # USD per person-day, blended (internal or contractor)
+risk_buffer: 0.30            # added to every effort cost: days x day_rate x (1 + risk_buffer)
+discount_rate: 0.10          # for present value; 0 = no discounting
+licence_increase_per_year: 0.05   # yearly price rise on licences after year 1
+
+# Viewers (read-only users) are priced at this share of an editor seat: 0 = free, 1 = full price.
+# Override per product in an estimates file when the vendor publishes a viewer price.
+viewer_price_share: 0.5
+
+# Effort in person-days, by option kind. An estimates file can override any of these per option.
+setup_days:                  # one-off: configure, move data, train (build's own effort is its estimate)
+  reuse: 3
+  buy: 10
+  build: 0
+integration_days_per_system: # one-off, per system in the brief's integrations list
+  reuse: 1
+  buy: 5
+  build: 8
+admin_days_per_year:         # running it: user admin, vendor management, support
+  reuse: 2
+  buy: 6
+  build: 0                   # build's running effort is in maintenance below
+exit_days:                   # one-off at the end: export data, switch off
+  reuse: 2
+  buy: 10
+  build: 5
+
+build:
+  maintenance_share: 0.20    # yearly maintenance, as a share of the build effort in days
+  hosting_per_year: 3000     # USD; cloud hosting and tooling for a built system
+
+# Licence low / high multipliers by the price label from step 3 (price confidence).
+# not_published has no figure: licence cost stays unknown unless given in an estimates file.
+price_range:
+  list: [1.0, 1.0]
+  estimated: [0.8, 1.3]
+  given: [1.0, 1.0]          # a figure you entered in the estimates file
