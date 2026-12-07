@@ -24,8 +24,10 @@ Sizes are rough: **S** = an evening or two, **M** = a few evenings, **L** = a we
 ### M1 — Structure the need · S  *(code already written: `step1_structure.py`)*
 - [x] Real run on `data/brief_example.md`
 - [x] Write 3 more briefs in `data/` (video calls, whiteboard, fee-sharing rules)
-- [ ] Check the open questions make sense; tune the prompt if must-haves get merged or invented
+- [x] Check the open questions make sense; tune the prompt if must-haves get merged or invented
   - Schema updated: editors/viewers split, `current_state`, `change_frequency` scale + quote, must-have granularity rule, max 5 open questions
+  - Reviewed (2026-12-07): must-haves were clean; open questions were not (asked about tools already owned, re-asked things the brief answers, invented compliance worries). Also fixed: question text in quotes, added brackets, an invented extra field, "would be nice" Teams sharing listed as a constraint
+  - Fixes: stricter prompt; must-haves only from the must-have answer; "would be nice" systems → nice-to-haves; extra fields stripped in code; questions about owned tools filtered in code (backstop, Haiku ignored the rule ~1 run in 2). Two runs on all 4 briefs gave the same must-haves and 1–2 useful questions each
 
 **Done when:** all 4 briefs give clean JSON with no invented facts.
 

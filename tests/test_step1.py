@@ -49,6 +49,24 @@ def test_post_processing_in_code():
     assert usage["input_tokens"] == 1000
 
 
+def test_drops_fields_not_in_schema():
+    output = _fake_output()
+    output["change_frequency_quote_placeholder"] = "n/a"
+    req, _ = step1.structure_brief("any brief", FakeClient(output))
+    assert "change_frequency_quote_placeholder" not in req
+
+
+def test_drops_questions_about_existing_tools():
+    questions = [
+        "Does the company's existing Microsoft 365 subscription include a video-call tool?",
+        "Which Miro plan or licences, if any, are already held by the teams using it?",
+        "Which existing products does the company already pay for?",
+        "How many people will take part in workshops?",
+        "Do placement agent fees follow the same rule types as co-investor splits?",
+    ]
+    assert step1._clean_questions(questions) == questions[3:]
+
+
 def test_forces_the_tool_and_wraps_brief():
     client = FakeClient(_fake_output())
     step1.structure_brief("my brief text", client)
