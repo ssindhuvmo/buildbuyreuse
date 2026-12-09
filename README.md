@@ -76,6 +76,16 @@ After changing a weight, re-apply it without a new model call:
 
     python step4_score.py output\brief_example.requirements.json --rescore
 
+## Run step 6 (decision paper)
+
+Needs step 1's output and step 4's score.json; uses cost.json and market.json if they exist.
+
+    python step6_paper.py outputrief_example.requirements.json
+
+Writes output/<brief>.paper.md: a one-page paper with the recommendation, why, scorecard,
+five-year cost, risks, open questions and sources. Code builds every table and figure; the
+model writes only the words, and any sentence with a number not taken from steps 4-5 is dropped.
+
 ## Tests (offline, free)
 
     pytest

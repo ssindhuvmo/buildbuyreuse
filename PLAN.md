@@ -80,9 +80,13 @@ Sizes are rough: **S** = an evening or two, **M** = a few evenings, **L** = a we
 **Done when:** tests pass and one example matches a calculation done by hand in a spreadsheet.
 
 ### M6 — Decision paper · S
-- [ ] `step6_paper.py`: one-page Markdown paper from steps 1–5
-- [ ] Sections: recommendation, why, scorecard table, 5-year cost table, risks, sources, open questions
-- [ ] The model writes the words; all numbers come from steps 4–5
+- [x] `step6_paper.py`: one-page Markdown paper from steps 1–5
+- [x] Sections: recommendation, why, scorecard table, 5-year cost table, risks, sources, open questions
+- [x] The model writes the words; all numbers come from steps 4–5
+  - Code builds the scorecard and cost tables, open questions (brief's + unconfirmed/partly met must-haves + missing cost figures) and sources. Haiku writes only the headline, summary, "why" and risks (~6k in / 0.7k out tokens per brief)
+  - Number check: any model sentence holding a number not in the facts it was given is dropped and reported
+  - First run (2026-12-09) on all 4 briefs: skybow (buy), Teams (reuse), Miro (reuse), build (fee-sharing); papers read cleanly
+- [ ] Two-minute test: give one paper to a non-technical reader
 
 **Done when:** a non-technical reader understands the recommendation in two minutes.
 
@@ -151,7 +155,7 @@ build-buy-reuse/
 ├── step3_market.py     ✅ written
 ├── step4_score.py      ✅ written
 ├── cost.py            ✅ written
-├── step6_paper.py
+├── step6_paper.py     ✅ written
 ├── pipeline.py
 ├── app.py               ← Streamlit screen
 ├── tests/
