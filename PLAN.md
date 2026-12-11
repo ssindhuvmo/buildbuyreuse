@@ -91,9 +91,15 @@ Sizes are rough: **S** = an evening or two, **M** = a few evenings, **L** = a we
 **Done when:** a non-technical reader understands the recommendation in two minutes.
 
 ### M7 — Join it up with a screen · M
-- [ ] `pipeline.py`: runs steps 1–6 in order, saves each step's output in `output/<run-id>/`
-- [ ] `app.py` (Streamlit): paste or upload brief → **confirm requirements** → enter build estimate → see scorecard, cost and paper
-- [ ] Cost and tokens shown per run
+- [x] `pipeline.py`: runs steps 1–6 in order, saves each step's output in `output/<run-id>/`
+- [x] `app.py` (Streamlit): paste or upload brief → **confirm requirements** → enter build estimate → see scorecard, cost and paper
+- [x] Cost and tokens shown per run
+  - Run split in two: `start_run` (step 1) and `assess` (steps 2–6), so requirements are checked before the expensive market scan. `run.json` logs tokens, searches and cost per step
+  - Screen: edit must-haves, nice-to-haves, users and constraints; build days low/high; results tabs for paper (download), scorecard with reasons, five-year cost, run cost. Previous runs open from the sidebar; an unfinished run can be re-run
+  - Changing the build estimate after a run recalculates cost, scores (re-applied, no model call) and paper, without a new market scan
+  - Offline tests in `tests/test_pipeline.py` (model steps faked); screen states checked with Streamlit's test runner
+- [ ] First real run from the screen
+- [ ] Someone else runs an assessment from the screen
 
 **Done when:** someone else can run an assessment from the screen without your help.
 
@@ -156,10 +162,11 @@ build-buy-reuse/
 ├── step4_score.py      ✅ written
 ├── cost.py            ✅ written
 ├── step6_paper.py     ✅ written
-├── pipeline.py
-├── app.py               ← Streamlit screen
+├── pipeline.py        ✅ written
+├── app.py             ✅ written (Streamlit screen)
 ├── tests/
 │   ├── test_cost.py
+│   ├── test_pipeline.py
 │   └── test_cases.py
 └── output/              ← one folder per run (not committed)
 ```

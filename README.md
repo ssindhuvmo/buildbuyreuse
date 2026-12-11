@@ -50,7 +50,7 @@ Rates and assumptions are in config/rates.yaml. Your own figures (build estimate
 number of users, a price you know) go in data/<brief>.estimates.yaml; see
 data/brief_example.estimates.yaml.
 
-    python cost.py outputrief_example.requirements.json
+    python cost.py output\brief_example.requirements.json
 
 Writes output/<brief>.cost.json: the five-year cost of each option, line by line (upfront,
 integration, licences, run, maintenance, exit), low and high, nominal and present value. A
@@ -80,11 +80,28 @@ After changing a weight, re-apply it without a new model call:
 
 Needs step 1's output and step 4's score.json; uses cost.json and market.json if they exist.
 
-    python step6_paper.py outputrief_example.requirements.json
+    python step6_paper.py output\brief_example.requirements.json
 
 Writes output/<brief>.paper.md: a one-page paper with the recommendation, why, scorecard,
 five-year cost, risks, open questions and sources. Code builds every table and figure; the
 model writes only the words, and any sentence with a number not taken from steps 4-5 is dropped.
+
+## Run the whole assessment
+
+From the screen (paste or upload a brief, check the requirements, give a build estimate, see
+the paper, scorecard, cost and what the run cost):
+
+    streamlit run app.py
+
+Or from the command line, steps 1-6 in one go (uses data/<brief>.estimates.yaml if it exists):
+
+    python pipeline.py data\brief_example.md
+
+Each run is saved in its own folder, output/<run-id>/ (date, time and brief name): the brief,
+every step's output, the estimates used and run.json with tokens and cost per step. Previous
+runs can be opened again from the screen's sidebar. After a run, the build estimate can be
+changed on the "Five-year cost" tab: cost, scores and paper are recalculated without a new
+market scan.
 
 ## Tests (offline, free)
 
